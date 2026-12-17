@@ -2,6 +2,7 @@
 
 Changes since v1.5.4:
 
+- ci: call the shared Update SDKs workflow instead of the inline script (#124) (matt-edmondson)
 - Undo dependent tray preferences before their parents ([@ImmortalWhiteIsBack](https://github.com/ImmortalWhiteIsBack))
 - Refuse an attached switch as a value option's value [patch] (#106) (matt-edmondson)
 - Record a throwing status or toggle getter instead of letting it escape the refresh [patch] (#107) (matt-edmondson)
