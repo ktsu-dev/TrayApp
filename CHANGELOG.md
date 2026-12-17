@@ -2,6 +2,7 @@
 
 Changes since v1.5.4:
 
+- Undo dependent tray preferences before their parents ([@ImmortalWhiteIsBack](https://github.com/ImmortalWhiteIsBack))
 - Refuse an attached switch as a value option's value [patch] (#106) (matt-edmondson)
 - Record a throwing status or toggle getter instead of letting it escape the refresh [patch] (#107) (matt-edmondson)
 - Check both tray icon resources before the tool starts [patch] (#108) (matt-edmondson)
