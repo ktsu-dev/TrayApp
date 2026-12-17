@@ -789,8 +789,10 @@ public sealed class TrayAppBuilder
 			return;
 		}
 
-		foreach (RestoredToggle undo in restored)
+		// Undo dependents before the earlier toggles that enabled them.
+		for (int i = restored.Count - 1; i >= 0; i--)
 		{
+			RestoredToggle undo = restored[i];
 			try
 			{
 				if (undo.Toggle.ReadState() != undo.Before)

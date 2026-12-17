@@ -479,6 +479,29 @@ public class TrayAppBuilderTests
 	}
 
 	[TestMethod]
+	public void UndoPreferences_RestoresDependentBeforeParent()
+	{
+		bool parentOn = true;
+		bool dependentOn = true;
+		TrayToggleItem parent = new("Parent", () => parentOn, value => parentOn = value, null, "parent");
+		TrayToggleItem dependent = new("Dependent", () => dependentOn, value =>
+		{
+			if (!parentOn)
+			{
+				throw new InvalidOperationException("The parent must be enabled");
+			}
+
+			dependentOn = value;
+		}, () => parentOn, "dependent");
+		TrayAppDefinition app = TrayAppBuilder.Create("demo").Build();
+
+		TrayAppBuilder.UndoPreferences(app, new CommandLineOptions(), [new(parent, false), new(dependent, false)]);
+
+		Assert.IsFalse(parentOn);
+		Assert.IsFalse(dependentOn);
+	}
+
+	[TestMethod]
 	public async Task RecoverFromTrayFailure_WhenTheToggleIsAlreadyBack_DoesNotCallTheSetterAgain()
 	{
 		InMemoryPersistenceProvider<string> provider = await SeedAsync("running", false).ConfigureAwait(false);
