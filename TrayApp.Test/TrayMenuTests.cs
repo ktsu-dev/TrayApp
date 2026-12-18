@@ -279,6 +279,90 @@ public class TrayMenuTests
 	}
 
 	[TestMethod]
+	public void Refresh_AfterTheStatusGetterRecovers_ShowsItsTextAgain()
+	{
+		int calls = 0;
+		bool broken = true;
+		TrayMenu menu = BuildMenu(() =>
+		{
+			calls++;
+			return broken ? throw new InvalidOperationException("helper busy") : $"running {calls}";
+		});
+
+		menu.Refresh();
+		Assert.AreEqual("Demo failed: helper busy", menu.StatusItem!.Header);
+
+		// A getter failure belongs to the pass that saw it, so the next pass asks the tool again rather
+		// than repeating the old message until someone clicks something
+		broken = false;
+		menu.Refresh();
+
+		Assert.AreEqual(2, calls);
+		Assert.IsNull(menu.LastError);
+		Assert.AreEqual("running 2", menu.StatusItem.Header);
+	}
+
+	[TestMethod]
+	public void Refresh_AfterAToggleGetterRecovers_ClearsTheFailureFromTheStatusLine()
+	{
+		bool broken = true;
+		TrayToggleItem flaky = Toggle("Flaky", () => broken ? throw new InvalidOperationException("device unplugged") : true, _ => { });
+		TrayMenu menu = BuildMenu(() => "idle", flaky);
+
+		menu.Refresh();
+		Assert.AreEqual("Demo failed: device unplugged", menu.StatusItem!.Header);
+
+		broken = false;
+		menu.Refresh();
+
+		Assert.IsNull(menu.LastError);
+		Assert.AreEqual("idle", menu.StatusItem.Header);
+		Assert.IsTrue(flaky.IsChecked);
+	}
+
+	[TestMethod]
+	public void Refresh_WhenAGetterThrowsAgain_KeepsShowingTheFailure()
+	{
+		TrayToggleItem broken = Toggle("Broken", () => throw new InvalidOperationException("device unplugged"), _ => { });
+		TrayMenu menu = BuildMenu(() => "idle", broken);
+
+		menu.Refresh();
+		menu.Refresh();
+
+		Assert.AreEqual("device unplugged", menu.LastError);
+		Assert.AreEqual("Demo failed: device unplugged", menu.StatusItem!.Header);
+	}
+
+	[TestMethod]
+	public void Refresh_DoesNotClearAFailedAction()
+	{
+		TrayCommandItem refuses = new("Refuse", () => throw new InvalidOperationException("no inhibitor here"), getEnabled: null);
+		TrayMenu menu = BuildMenu(() => "idle", refuses);
+
+		Assert.IsFalse(menu.Activate(refuses));
+		menu.Refresh();
+		menu.Refresh();
+
+		// Only the next successful action clears a failed one, because a refresh shows nothing about
+		// whether the action would work now
+		Assert.AreEqual("no inhibitor here", menu.LastError);
+		Assert.AreEqual("Demo failed: no inhibitor here", menu.StatusItem!.Header);
+	}
+
+	[TestMethod]
+	public void Run_AfterASuccessfulActionWithAGetterStillFailing_ShowsTheGetterFailure()
+	{
+		TrayToggleItem broken = Toggle("Broken", () => throw new InvalidOperationException("device unplugged"), _ => { });
+		TrayMenu menu = BuildMenu(() => "idle", broken);
+		menu.SeedError("no inhibitor here");
+
+		Assert.IsTrue(menu.Run(() => { }));
+
+		Assert.AreEqual("device unplugged", menu.LastError);
+		Assert.AreEqual("Demo failed: device unplugged", menu.StatusItem!.Header);
+	}
+
+	[TestMethod]
 	public void TryRead_WhenTheGetterReturns_GivesItsValueAndLeavesNoError()
 	{
 		TrayMenu menu = BuildMenu(() => "idle");

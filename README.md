@@ -294,7 +294,7 @@ windowing toolkit, so a menu's behaviour can be asserted on a machine with no di
 | `Items` | `IReadOnlyList<TrayMenuItem>` | Every entry, including the status line, the separators, and quit. |
 | `StatusItem` | `TrayStatusItem?` | The disabled line at the top, or `null`. |
 | `QuitItem` | `TrayCommandItem` | The quit entry. |
-| `LastError` | `string?` | The message from the last action that failed. |
+| `LastError` | `string?` | The message from the last action that failed, kept until the next successful action, or else from a getter that failed in the latest refresh, kept until a refresh in which every getter returns. |
 
 #### Methods
 
