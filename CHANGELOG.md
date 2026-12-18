@@ -2,6 +2,7 @@
 
 Changes since v1.5.4:
 
+- Clear a getter's failure from the status line once the getter recovers [patch] (Claude)
 - ci: call the shared Update SDKs workflow instead of the inline script (#124) (matt-edmondson)
 - Undo dependent tray preferences before their parents ([@ImmortalWhiteIsBack](https://github.com/ImmortalWhiteIsBack))
 - Refuse an attached switch as a value option's value [patch] (#106) (matt-edmondson)
