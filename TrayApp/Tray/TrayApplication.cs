@@ -168,7 +168,8 @@ internal sealed class TrayApplication : Application, IDisposable
 		// A failed preference restore was seeded before the menu existed, and a successful start does not
 		// make the remembered setting any more applied. Run() clears the error on success, so put it back;
 		// a failed start reports its own error instead, which is the more pressing of the two.
-		string? seeded = menu.LastError;
+		// Only the seeded action error: a getter's failure is the next refresh's to keep or clear.
+		string? seeded = menu.ActionError;
 
 		if (menu.Run(app.OnStart) && seeded is not null)
 		{

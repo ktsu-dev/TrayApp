@@ -18,6 +18,11 @@ public sealed class TrayMenu
 {
 	private readonly string displayName;
 
+	// A failed getter belongs to the refresh that saw it, and the next one starts over, so a getter that
+	// recovers takes its failure off the status line with it. A failed action is ActionError's, kept until the
+	// next successful action, since a refresh shows nothing about whether the action would work now.
+	private string? RefreshError { get; set; }
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TrayMenu"/> class.
 	/// </summary>
@@ -77,14 +82,22 @@ public sealed class TrayMenu
 	public TrayCommandItem QuitItem { get; }
 
 	/// <summary>
-	/// Gets the message from the last action that failed, or <see langword="null"/> when the last action
-	/// succeeded.
+	/// Gets the message from the last action that failed, or else from a getter that failed in the latest
+	/// refresh, or <see langword="null"/> when there is neither.
 	/// </summary>
 	/// <remarks>
 	/// Kept here rather than written straight into the status item, because <see cref="Activate"/> refreshes
-	/// the menu immediately afterwards and that refresh would overwrite anything written directly.
+	/// the menu immediately afterwards and that refresh would overwrite anything written directly. A failed
+	/// action is kept until the next successful action; a failed getter only until the next refresh in which
+	/// every getter returns.
 	/// </remarks>
-	public string? LastError { get; private set; }
+	public string? LastError => ActionError ?? RefreshError;
+
+	/// <summary>
+	/// Gets the message from the last action that failed, or <see langword="null"/> when the last action
+	/// succeeded, leaving out getter failures.
+	/// </summary>
+	internal string? ActionError { get; private set; }
 
 	/// <summary>
 	/// Records a failure that happened before the menu existed.
@@ -94,7 +107,7 @@ public sealed class TrayMenu
 	/// Restoring a remembered toggle runs the tool's setter before there is a menu to fail into, and the
 	/// next successful action clears this the same way it clears a failed click.
 	/// </remarks>
-	internal void SeedError(string? message) => LastError = message;
+	internal void SeedError(string? message) => ActionError = message;
 
 	/// <summary>
 	/// Re-reads every item's state from the tool.
@@ -104,10 +117,13 @@ public sealed class TrayMenu
 	/// click does - straight after one, and from a <c>RefreshOn</c> post with no click at all - so a getter
 	/// that throws is handled the way a failed action is: recorded in <see cref="LastError"/>, written to
 	/// standard error, and shown in the status line. An item whose getter throws keeps what it showed last,
-	/// and the rest of the menu still refreshes.
+	/// and the rest of the menu still refreshes. Unlike a failed action, a failed getter is shown only until a
+	/// refresh in which every getter returns.
 	/// </remarks>
 	public void Refresh()
 	{
+		// Start over, so the status getter is asked again and a getter that has recovered clears its failure
+		RefreshError = null;
 		string? failure = null;
 
 		foreach (TrayMenuItem item in Items)
@@ -117,7 +133,7 @@ public sealed class TrayMenu
 
 		if (failure is not null)
 		{
-			RecordFailure(failure);
+			RecordRefreshFailure(failure);
 
 			// The status line was read before the failure was known, and reads LastError first, so this pass
 			// shows the failure without calling the tool's status getter again.
@@ -146,7 +162,7 @@ public sealed class TrayMenu
 			return true;
 		}
 
-		RecordFailure(failure);
+		RecordRefreshFailure(failure);
 		return false;
 	}
 
@@ -167,9 +183,15 @@ public sealed class TrayMenu
 		}
 	}
 
-	private void RecordFailure(string message)
+	private void RecordActionFailure(string message)
 	{
-		LastError = message;
+		ActionError = message;
+		Console.Error.WriteLine($"{displayName}: {message}");
+	}
+
+	private void RecordRefreshFailure(string message)
+	{
+		RefreshError = message;
 		Console.Error.WriteLine($"{displayName}: {message}");
 	}
 
@@ -234,11 +256,11 @@ public sealed class TrayMenu
 		try
 		{
 			action();
-			LastError = null;
+			ActionError = null;
 		}
 		catch (Exception ex) when (FatalError.IsNotFatal(ex))
 		{
-			RecordFailure(ex.Message);
+			RecordActionFailure(ex.Message);
 			succeeded = false;
 		}
 
