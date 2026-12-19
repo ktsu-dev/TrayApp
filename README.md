@@ -277,7 +277,7 @@ reference ambiguous.
 | `Flag(IReadOnlyList<string> aliases, string description, Action onSet)` | `TrayAppBuilder` | A command line switch that takes no value. |
 | `Option(IReadOnlyList<string> aliases, string valueName, string description, Action<string> onValue)` | `TrayAppBuilder` | A command line option that consumes the argument after it. |
 | `OnStart(Action action)` | `TrayAppBuilder` | What to run when the tool starts, in both modes. |
-| `OnStop(Action action)` | `TrayAppBuilder` | What to run on the way out, in both modes. |
+| `OnStop(Action action)` | `TrayAppBuilder` | What to run on the way out, in both modes. If it throws, the message is printed to stderr and the run exits 1. |
 | `RefreshOn(Action<Action> subscribe)` | `TrayAppBuilder` | Hands the tool a delegate that refreshes the menu. |
 | `Preferences(IPersistenceProvider<string> provider, string key, TimeSpan? debounce)` | `TrayAppBuilder` | Remembers persisted toggles between runs. `debounce` defaults to half a second; a negative value, `Timeout.InfiniteTimeSpan` or more than about 49.7 days throws `ArgumentOutOfRangeException`. |
 | `RunAsync(string[] args)` | `Task<int>` | Parses the command line and runs the tool. 0 success, 1 the platform refused, 2 the command line was wrong. |

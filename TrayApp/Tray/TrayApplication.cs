@@ -103,6 +103,15 @@ internal sealed class TrayApplication : Application, IDisposable
 	/// </remarks>
 	internal bool ToolStarted { get; private set; }
 
+	/// <summary>
+	/// Gets a value indicating whether the tool's stop action threw when <see cref="Dispose"/> ran it.
+	/// </summary>
+	/// <remarks>
+	/// The failure has already been reported. The caller turns it into exit code 1, since the stop runs from
+	/// the lifetime's <c>Exit</c> event, where there is no exit code to change.
+	/// </remarks>
+	internal bool StopFailed { get; private set; }
+
 	/// <inheritdoc/>
 	public override void Initialize() => Name = app.DisplayName;
 
@@ -193,9 +202,9 @@ internal sealed class TrayApplication : Application, IDisposable
 		expiryTimer?.Stop();
 		menu.QuitRequested -= OnQuitRequested;
 
-		if (ToolStarted)
+		if (ToolStarted && !StopAction.Run(app))
 		{
-			app.OnStop?.Invoke();
+			StopFailed = true;
 		}
 
 		trayIcon?.Dispose();
