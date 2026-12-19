@@ -368,6 +368,67 @@ public class TrayApplicationTests
 	}
 
 	[TestMethod]
+	public void Dispose_WhenTheStopActionThrows_ReportsItAndRecordsTheFailure()
+	{
+		TrayAppDefinition app = TrayAppBuilder.Create("demo")
+			.DisplayName("Demo")
+			.Toggle("One", () => false, _ => { })
+			.OnStart(() => { })
+			.OnStop(() => throw new InvalidOperationException("inhibitor already gone"))
+			.Build();
+
+		TrayApplication host = Host(app, out _);
+		host.StartTool();
+
+		using System.IO.StringWriter error = new();
+		System.IO.TextWriter original = Console.Error;
+		Console.SetError(error);
+		try
+		{
+			// Dispose runs from the lifetime's Exit event; an exception here would reach RunTray's teardown
+			// catch, which takes it for Avalonia noise and exits 0 without a word.
+			host.Dispose();
+		}
+		finally
+		{
+			Console.SetError(original);
+		}
+
+		Assert.IsTrue(host.StopFailed);
+		Assert.AreEqual($"demo: inhibitor already gone{Environment.NewLine}", error.ToString());
+	}
+
+	[TestMethod]
+	public void RecoverFromTrayFailure_WhenTheStopActionThrew_ExitsOne()
+	{
+		TrayAppDefinition app = TrayAppBuilder.Create("demo")
+			.DisplayName("Demo")
+			.Toggle("One", () => false, _ => { })
+			.OnStart(() => { })
+			.OnStop(() => throw new InvalidOperationException("inhibitor already gone"))
+			.Build();
+
+		using TrayApplication host = Host(app, out _);
+		host.StartTool();
+
+		using System.IO.StringWriter error = new();
+		System.IO.TextWriter original = Console.Error;
+		Console.SetError(error);
+		int exitCode;
+		try
+		{
+			exitCode = TrayAppBuilder.RecoverFromTrayFailure(app, new CommandLineOptions(), host, new InvalidOperationException("late"));
+		}
+		finally
+		{
+			Console.SetError(original);
+		}
+
+		Assert.AreEqual(1, exitCode);
+		Assert.Contains("demo: inhibitor already gone", error.ToString());
+	}
+
+	[TestMethod]
 	public void Dispose_AfterTheToolStartedButBeforeTheTrayFinishedStarting_StopsTheTool()
 	{
 		int stops = 0;

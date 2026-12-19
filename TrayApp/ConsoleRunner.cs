@@ -61,6 +61,8 @@ internal static class ConsoleRunner
 		// CancelKeyPress.
 		using PosixSignalRegistration termination = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => context.Cancel = stopping.Request());
 
+		bool stopped;
+
 		try
 		{
 			Console.WriteLine(DescribeRun(app, options));
@@ -81,7 +83,12 @@ internal static class ConsoleRunner
 			// The run is stopping whatever ended the wait, so from here a SIGTERM ends the process instead of
 			// being taken for a stop that is already under way.
 			stopping.Close();
-			app.OnStop?.Invoke();
+			stopped = StopAction.Run(app);
+		}
+
+		if (!stopped)
+		{
+			return ExitFailure;
 		}
 
 		Console.WriteLine($"{app.Name}: stopped.");

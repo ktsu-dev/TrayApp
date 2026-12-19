@@ -700,10 +700,13 @@ public sealed class TrayAppBuilder
 			using (new ShutdownSignals(() => host))
 			{
 				// StartWithClassicDesktopLifetime blocks until the tray quits.
-				return AppBuilder.Configure(() => host = new TrayApplication(app, menu, options.Duration, Remember))
+				int exitCode = AppBuilder.Configure(() => host = new TrayApplication(app, menu, options.Duration, Remember))
 					.UsePlatformDetect()
 					.With(new MacOSPlatformOptions { ShowInDock = false })
 					.StartWithClassicDesktopLifetime([], Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
+
+				// The stop action ran from the lifetime's Exit event, which has no exit code to change.
+				return host?.StopFailed == true ? ExitFailure : exitCode;
 			}
 		}
 		catch (Exception ex)
@@ -741,7 +744,7 @@ public sealed class TrayAppBuilder
 		if (host?.HasStarted == true)
 		{
 			host.Dispose();
-			return ExitSuccess;
+			return host.StopFailed ? ExitFailure : ExitSuccess;
 		}
 
 		// The icon came up and the tool was started, then something later in start-up threw - a status
