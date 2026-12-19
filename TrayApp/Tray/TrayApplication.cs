@@ -410,6 +410,19 @@ internal sealed class TrayApplication : Application, IDisposable
 	private void RefreshMenu()
 	{
 		menu.Refresh();
+
+		// The active state is read inside the refresh, before anything is built from the status line: a tool's
+		// own ActiveWhen getter can throw, and the next Refresh clears RefreshError before the status line is
+		// read again, so a failure recorded after the projection would never be shown.
+		bool active = false;
+		bool known = app.IsActive is not { } isActive || menu.TryRead(isActive, out active);
+		if (!known)
+		{
+			// The status line reads LastError first, so this shows the failure without asking the tool's status
+			// getter again.
+			menu.StatusItem?.Refresh();
+		}
+
 		ToolTip = ToolTipFor(menu.StatusItem?.Header, app.DisplayName, OperatingSystem.IsLinux());
 
 		foreach ((TrayMenuItem model, NativeMenuItem native) in entries)
@@ -425,11 +438,7 @@ internal sealed class TrayApplication : Application, IDisposable
 
 		if (trayIcon is not null)
 		{
-			bool active = false;
-
 			// A tool whose active-state getter throws keeps the icon it had; the failure is in the status line.
-			bool known = app.IsActive is not { } isActive || menu.TryRead(isActive, out active);
-
 			if (known && app.Icons is not null)
 			{
 				trayIcon.Icon = app.Icons.For(active);
