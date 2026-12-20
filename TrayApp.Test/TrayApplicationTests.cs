@@ -106,6 +106,27 @@ public class TrayApplicationTests
 	}
 
 	[TestMethod]
+	public void TrayIconClick_WhenTheActiveWhenGetterThrows_ShowsTheFailureInTheStatusLine()
+	{
+		TrayAppDefinition app = TrayAppBuilder.Create("Demo")
+			.Status(() => "idle")
+			.Toggle("One", () => true, _ => { })
+			.ActiveWhen(() => throw new InvalidOperationException("active-state broke"))
+			.Build();
+
+		using TrayApplication host = Host(app, out TrayMenu menu);
+
+		// Every refresh, not only the first: each one starts by clearing the previous refresh's failure.
+		for (int i = 0; i < 3; i++)
+		{
+			host.OnTrayIconClicked(this, EventArgs.Empty);
+
+			Assert.AreEqual("active-state broke", menu.LastError);
+			Assert.AreEqual("Demo failed: active-state broke", ((NativeMenuItem)host.NativeMenu.Items[0]).Header);
+		}
+	}
+
+	[TestMethod]
 	public void Activate_WhenTheCommandFails_DoublesTheUnderscoresInTheErrorLine()
 	{
 		TrayAppDefinition app = TrayAppBuilder.Create("my_tool")
