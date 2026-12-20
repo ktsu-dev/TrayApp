@@ -120,6 +120,38 @@ public class ConsoleRunnerTests
 	}
 
 	[TestMethod]
+	public void Run_WhenTheStopActionThrows_ReportsItAndExitsOne()
+	{
+		TrayAppDefinition app = TrayAppBuilder.Create("demo")
+			.OnStart(() => { })
+			.OnStop(() => throw new InvalidOperationException("inhibitor already gone"))
+			.Build();
+
+		// A stop action can fail for ordinary reasons - the D-Bus connection went away, the device was
+		// unplugged - and that is a refusal to report with exit code 1, not a crash with a stack trace.
+		using System.IO.StringWriter output = new();
+		using System.IO.StringWriter error = new();
+		System.IO.TextWriter originalOut = Console.Out;
+		System.IO.TextWriter originalError = Console.Error;
+		Console.SetOut(output);
+		Console.SetError(error);
+		int exitCode;
+		try
+		{
+			exitCode = ConsoleRunner.Run(app, ShortRun());
+		}
+		finally
+		{
+			Console.SetOut(originalOut);
+			Console.SetError(originalError);
+		}
+
+		Assert.AreEqual(1, exitCode);
+		Assert.AreEqual($"demo: inhibitor already gone{Environment.NewLine}", error.ToString());
+		Assert.DoesNotContain("demo: stopped.", output.ToString());
+	}
+
+	[TestMethod]
 	public void Run_WithoutADuration_IsWhatTheParserProducesForNoForFlag()
 	{
 		// Guarding the shape rather than the wait: an unbounded Run() blocks until a signal, which a unit
