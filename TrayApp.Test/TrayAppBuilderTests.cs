@@ -342,6 +342,37 @@ public class TrayAppBuilderTests
 	}
 
 	[TestMethod]
+	public async Task LoadPreferences_WhenTheSetterChangesTheStateAndThrows_TheUndoPutsItBack()
+	{
+		InMemoryPersistenceProvider<string> provider = await SeedAsync("awake", true).ConfigureAwait(false);
+
+		bool awake = false;
+
+		TrayAppDefinition app = TrayAppBuilder.Create("demo")
+			.Toggle(
+				"Keep awake",
+				() => awake,
+				value =>
+				{
+					awake = value;
+					throw new InvalidOperationException("could not write the pid file");
+				},
+				persistAs: "awake")
+			.Preferences(provider)
+			.Build();
+
+		using DebouncedPreferenceStore store = new(provider, "tray", Debounce);
+		List<RestoredToggle> restored = [];
+
+		Assert.AreEqual("could not write the pid file", TrayAppBuilder.LoadPreferences(app, store, restored));
+		Assert.IsTrue(awake);
+
+		TrayAppBuilder.UndoPreferences(app, new CommandLineOptions(), restored);
+
+		Assert.IsFalse(awake);
+	}
+
+	[TestMethod]
 	public async Task LoadPreferences_ThenOptions_LetsAnExplicitSwitchWin()
 	{
 		InMemoryPersistenceProvider<string> provider = new();

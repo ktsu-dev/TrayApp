@@ -633,8 +633,11 @@ public sealed class TrayAppBuilder
 				bool before = toggle.ReadState();
 				if (before != remembered)
 				{
-					toggle.Set(remembered);
+					// Recorded before the setter runs, so one that changes the state and then throws is still
+					// undone by the console fallback. The undo compares against Before, so a setter that threw
+					// without changing anything is left alone.
 					restored?.Add(new RestoredToggle(toggle, before));
+					toggle.Set(remembered);
 				}
 			}
 			catch (Exception ex) when (FatalError.IsNotFatal(ex))
