@@ -23,3 +23,9 @@ updates:
     Silk:
       patterns:
         - "Silk.NET.*"
+    # Avalonia's platform backends (X11, Win32, Skia) reach into Avalonia.Base, so Avalonia,
+    # Avalonia.Desktop and Avalonia.Native have to move in one PR. Bumped separately, one PR can
+    # merge while another is closed as no longer updatable, shipping mixed Avalonia assemblies.
+    Avalonia:
+      patterns:
+        - "Avalonia*"
