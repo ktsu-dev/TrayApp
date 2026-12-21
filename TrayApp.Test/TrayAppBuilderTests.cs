@@ -846,6 +846,48 @@ public class TrayAppBuilderTests
 	}
 
 	[TestMethod]
+	public async Task RunAsync_ARejectedOptionAfterARestore_RunsOnStopToReleaseWhatTheRestoreTook()
+	{
+		InMemoryPersistenceProvider<string> provider = await SeedAsync("awake", true).ConfigureAwait(false);
+
+		bool held = false;
+		int stopCalls = 0;
+
+		int exitCode = await TrayAppBuilder.Create("demo")
+			.Toggle("Keep awake", () => held, value => held = value, persistAs: "awake")
+			.Option(["-l", "--level"], "LEVEL", "How hard to try.", value => throw new FormatException($"'{value}' is not a level."))
+			.OnStop(() =>
+			{
+				stopCalls++;
+				held = false;
+			})
+			.Preferences(provider)
+			.RunAsync(["--tray", "--level", "x"])
+			.ConfigureAwait(false);
+
+		Assert.AreEqual(2, exitCode);
+		Assert.AreEqual(1, stopCalls);
+		Assert.IsFalse(held, "the resource the restore took is still held after the usage error");
+	}
+
+	[TestMethod]
+	public async Task RunAsync_ARejectedOptionWithNothingRestored_LeavesOnStopAlone()
+	{
+		int stopCalls = 0;
+
+		int exitCode = await TrayAppBuilder.Create("demo")
+			.Toggle("Keep awake", () => false, _ => { }, persistAs: "awake")
+			.Option(["-l", "--level"], "LEVEL", "How hard to try.", value => throw new FormatException($"'{value}' is not a level."))
+			.OnStop(() => stopCalls++)
+			.Preferences(new InMemoryPersistenceProvider<string>())
+			.RunAsync(["--tray", "--level", "x"])
+			.ConfigureAwait(false);
+
+		Assert.AreEqual(2, exitCode);
+		Assert.AreEqual(0, stopCalls);
+	}
+
+	[TestMethod]
 	public void Menu_BuiltFromADefinition_CarriesTheToolsItems()
 	{
 		TrayAppDefinition app = TrayAppBuilder.Create("demo")

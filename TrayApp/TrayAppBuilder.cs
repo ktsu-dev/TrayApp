@@ -324,7 +324,7 @@ public sealed class TrayAppBuilder
 	/// <summary>
 	/// Sets what to run on the way out, in both the tray and the console mode.
 	/// </summary>
-	/// <param name="action">Releases whatever the tool holds. It runs on Ctrl+C, on <c>SIGTERM</c>, on quit, and when <c>--for</c> expires.</param>
+	/// <param name="action">Releases whatever the tool holds. It runs on Ctrl+C, on <c>SIGTERM</c>, on quit, when <c>--for</c> expires, and when the command line is rejected after remembered toggles were restored.</param>
 	/// <returns>The builder, for chaining.</returns>
 	/// <exception cref="ArgumentNullException"><paramref name="action"/> is <see langword="null"/>.</exception>
 	public TrayAppBuilder OnStop(Action action)
@@ -460,6 +460,14 @@ public sealed class TrayAppBuilder
 
 			if (!TryApplyOptions(options, out string optionError))
 			{
+				// The restore above may have run setters that take a resource, and nothing else will give it
+				// back on this return. OnStop is what releases it, so it runs here as it would on quit; with
+				// nothing restored there is nothing to release, and OnStart never ran.
+				if (restored.Count > 0)
+				{
+					_ = StopAction.Run(app);
+				}
+
 				return Task.FromResult(ReportUsage(app, optionError));
 			}
 
