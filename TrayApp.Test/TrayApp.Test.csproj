@@ -20,6 +20,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TrayApp\TrayApp.csproj" />
+
+    <!-- The demo is the wiring the README tells tools to copy, so what it promises is tested too. -->
+    <ProjectReference Include="..\examples\TrayApp.Demo\TrayApp.Demo.csproj" />
   </ItemGroup>
 
   <!-- One embedded PNG so the resource-name resolution TrayIconSet does can be tested for real,

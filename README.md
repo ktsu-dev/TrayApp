@@ -76,13 +76,14 @@ internal static class Program
 {
 	private static async Task<int> Main(string[] args)
 	{
-		Stopwatch stopwatch = new();
+		using Stopwatch stopwatch = new();
 
 		return await TrayAppBuilder.Create("trayapp-demo")
 			.DisplayName("TrayApp Demo")
 			.Summary("a minimal tray tool built on ktsu.TrayApp.")
 			.Icons(typeof(Program).Assembly, "Assets.tray-active.png", "Assets.tray-idle.png")
 			.Status(stopwatch.Describe)
+			.RefreshOn(stopwatch.RefreshEverySecond)
 			.Toggle("Running", () => stopwatch.IsRunning, stopwatch.SetRunning, persistAs: "running")
 			.OnStart(stopwatch.Begin)
 			.OnStop(stopwatch.Stop)
@@ -95,6 +96,10 @@ internal static class Program
 That is the whole of `examples/TrayApp.Demo`. It gets a tray icon with a status line, a checkable
 entry, and a quit entry; a console mode for machines with no desktop; `--help`, `--version`,
 `--status`, and `--for 90m`; and Ctrl+C and `SIGTERM` both releasing through `OnStop`.
+
+The status line reads an elapsed time, so the demo also asks the tray to re-read it once a second
+with `RefreshOn`. The tray only reads getters at start-up, on a click, and when told to, so a status
+that changes with time needs the same.
 
 ### Embedding the tray images
 
