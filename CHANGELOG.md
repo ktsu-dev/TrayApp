@@ -2,6 +2,9 @@
 
 Changes since v1.5.4:
 
+- Run OnStop when a rejected option ends a run after a restore [patch] (Claude)
+- Bump every Avalonia package in one Dependabot PR (Claude)
+- Keep the demo's status line counting while it runs [patch] (Claude)
 - Show a failing ActiveWhen getter in the status line [patch] (Claude)
 - Undo a restored toggle whose setter changed state and then threw [patch] (Claude)
 - [patch] Report a stop action that throws and exit 1, in both modes (Claude)
