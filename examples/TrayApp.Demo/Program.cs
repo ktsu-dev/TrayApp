@@ -15,7 +15,7 @@ internal static class Program
 {
 	private static async Task<int> Main(string[] args)
 	{
-		Stopwatch stopwatch = new();
+		using Stopwatch stopwatch = new();
 
 		// The whole persistence wiring a tool needs: a serializer, a file system, and a directory
 		// convention. ktsu.TrayApp sees only the IPersistenceProvider<string> that falls out of it.
@@ -30,6 +30,7 @@ internal static class Program
 			.Summary("a minimal tray tool built on ktsu.TrayApp.")
 			.Icons(typeof(Program).Assembly, "Assets.tray-active.png", "Assets.tray-idle.png")
 			.Status(stopwatch.Describe)
+			.RefreshOn(stopwatch.RefreshEverySecond)
 			.Toggle("Running", () => stopwatch.IsRunning, stopwatch.SetRunning, persistAs: "running")
 			.OnStart(stopwatch.Begin)
 			.OnStop(stopwatch.Stop)
