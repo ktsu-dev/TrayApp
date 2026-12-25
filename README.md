@@ -271,7 +271,7 @@ reference ambiguous.
 | `Create(string name)` | `TrayAppBuilder` | Starts describing a tool with the command name as typed. |
 | `DisplayName(string value)` | `TrayAppBuilder` | The name shown in the menu and in messages. Defaults to the command name. |
 | `Summary(string value)` | `TrayAppBuilder` | The sentence printed under the usage line. |
-| `Status(Func<string> describe)` | `TrayAppBuilder` | What the tool says it is doing: the menu's status line, the tooltip on Windows and macOS, and the `State` row of `--status`. On Linux the tooltip is the display name, because Avalonia makes it the StatusNotifierItem `Id`. |
+| `Status(Func<string> describe)` | `TrayAppBuilder` | What the tool says it is doing: the menu's status line, the tooltip on Windows and macOS, and the `State` row of `--status`. Optional: without it, a failed start, restore or click still shows, in a menu line of its own (and the Windows and macOS tooltip) that is hidden while nothing has failed. On Linux the tooltip is the display name, because Avalonia makes it the StatusNotifierItem `Id`. |
 | `Status(string label, Func<string> value)` | `TrayAppBuilder` | An extra label/value row in the `--status` report. |
 | `Icons(Assembly assembly, string active, string idle)` | `TrayAppBuilder` | The two tray images, by embedded resource name. |
 | `Icon(Assembly assembly, string resourceName)` | `TrayAppBuilder` | One tray image, used whatever the state. |
@@ -296,8 +296,8 @@ windowing toolkit, so a menu's behaviour can be asserted on a machine with no di
 
 | Name | Type | Description |
 |------|------|-------------|
-| `Items` | `IReadOnlyList<TrayMenuItem>` | Every entry, including the status line, the separators, and quit. |
-| `StatusItem` | `TrayStatusItem?` | The disabled line at the top, or `null`. |
+| `Items` | `IReadOnlyList<TrayMenuItem>` | Every entry, including the status line, the separators, and quit. A menu built without `Status` has a failure line in the status line's place, hidden (`IsVisible` false) until something fails. |
+| `StatusItem` | `TrayStatusItem?` | The disabled line at the top, or `null` for a menu built without `Status`. |
 | `QuitItem` | `TrayCommandItem` | The quit entry. |
 | `LastError` | `string?` | The message from the last action that failed, kept until the next successful action, or else from a getter that failed in the latest refresh, kept until a refresh in which every getter returns. |
 
@@ -319,11 +319,11 @@ windowing toolkit, so a menu's behaviour can be asserted on a machine with no di
 
 | Type | Description |
 |------|-------------|
-| `TrayMenuItem` | Base: `Header`, `IsEnabled`, and `Refresh()`. |
+| `TrayMenuItem` | Base: `Header`, `IsEnabled`, `IsVisible`, and `Refresh()`. |
 | `TrayToggleItem` | Checkable. `IsChecked`, `PreferenceKey`, `Toggle()`, `Set(bool)`. |
 | `TrayCommandItem` | Runs an action. `Invoke()`. |
 | `TraySeparatorItem` | A horizontal rule. |
-| `TrayStatusItem` | The disabled line that carries the state, or the last failure. |
+| `TrayStatusItem` | The disabled line that carries the state, or the last failure. Without `Status`, it carries only the failure and is hidden while there is none. |
 
 ### `TrayIconSet`
 

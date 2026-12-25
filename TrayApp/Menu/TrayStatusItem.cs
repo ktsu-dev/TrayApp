@@ -16,13 +16,21 @@ using System;
 public sealed class TrayStatusItem : TrayMenuItem
 {
 	private readonly Func<string> describe;
+	private readonly Func<bool>? isVisible;
 
 	internal TrayStatusItem(Func<string> describe)
+		: this(describe, isVisible: null)
+	{
+	}
+
+	internal TrayStatusItem(Func<string> describe, Func<bool>? isVisible)
 	{
 		Ensure.NotNull(describe);
 
 		this.describe = describe;
+		this.isVisible = isVisible;
 		IsEnabled = false;
+		IsVisible = isVisible?.Invoke() ?? true;
 		Header = string.Empty;
 	}
 
@@ -31,5 +39,6 @@ public sealed class TrayStatusItem : TrayMenuItem
 	{
 		Header = describe();
 		IsEnabled = false;
+		IsVisible = isVisible?.Invoke() ?? true;
 	}
 }

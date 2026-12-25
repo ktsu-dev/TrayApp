@@ -37,6 +37,7 @@ internal sealed class TrayApplication : Application, IDisposable
 	// icon itself has to wait, because its constructor reaches for a platform handle that does not exist
 	// until Avalonia has finished starting.
 	private readonly List<(TrayMenuItem Model, NativeMenuItem Native)> entries = [];
+	private readonly List<(TrayMenuItem Model, NativeMenuItemSeparator Native)> separators = [];
 
 	private TrayIcon? trayIcon;
 	private DispatcherTimer? expiryTimer;
@@ -217,11 +218,13 @@ internal sealed class TrayApplication : Application, IDisposable
 		{
 			if (item is TraySeparatorItem)
 			{
-				NativeMenu.Add(new NativeMenuItemSeparator());
+				NativeMenuItemSeparator separator = new() { IsVisible = item.IsVisible };
+				NativeMenu.Add(separator);
+				separators.Add((item, separator));
 				continue;
 			}
 
-			NativeMenuItem native = new(AsMenuText(item.Header));
+			NativeMenuItem native = new(AsMenuText(item.Header)) { IsVisible = item.IsVisible };
 
 			if (item is TrayToggleItem)
 			{
@@ -429,15 +432,21 @@ internal sealed class TrayApplication : Application, IDisposable
 		{
 			// The status line reads LastError first, so this shows the failure without asking the tool's status
 			// getter again.
-			menu.StatusItem?.Refresh();
+			menu.RefreshStatusLine();
 		}
 
-		ToolTip = ToolTipFor(menu.StatusItem?.Header, app.DisplayName, OperatingSystem.IsLinux());
+		ToolTip = ToolTipFor(menu.StatusItem?.Header ?? menu.ErrorText, app.DisplayName, OperatingSystem.IsLinux());
+
+		foreach ((TrayMenuItem model, NativeMenuItemSeparator native) in separators)
+		{
+			native.IsVisible = model.IsVisible;
+		}
 
 		foreach ((TrayMenuItem model, NativeMenuItem native) in entries)
 		{
 			native.Header = AsMenuText(model.Header);
 			native.IsEnabled = model.IsEnabled;
+			native.IsVisible = model.IsVisible;
 
 			if (model is TrayToggleItem toggle)
 			{
@@ -460,7 +469,10 @@ internal sealed class TrayApplication : Application, IDisposable
 	/// <summary>
 	/// Chooses the text handed to <see cref="TrayIcon.ToolTipText"/>.
 	/// </summary>
-	/// <param name="status">The status line's current text, or <see langword="null"/> when the tool has none.</param>
+	/// <param name="status">
+	/// The status line's current text, or for a tool with none the failure it would show, or
+	/// <see langword="null"/> when there is neither.
+	/// </param>
 	/// <param name="displayName">The tool's display name.</param>
 	/// <param name="isLinux">Whether the tray is a StatusNotifierItem.</param>
 	/// <returns>The status on Windows and macOS, where it really is a tooltip; the display name on Linux.</returns>
