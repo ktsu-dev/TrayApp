@@ -30,11 +30,55 @@ public class TrayMenuTests
 	public void Constructor_AppendsASeparatorAndQuit()
 	{
 		TrayMenu menu = BuildMenu(status: null);
+		TrayMenuItem[] visible = [.. menu.Items.Where(item => item.IsVisible)];
 
-		Assert.AreEqual(2, menu.Items.Count);
-		Assert.IsInstanceOfType<TraySeparatorItem>(menu.Items[0]);
-		Assert.AreSame(menu.QuitItem, menu.Items[1]);
+		Assert.AreEqual(2, visible.Length);
+		Assert.IsInstanceOfType<TraySeparatorItem>(visible[0]);
+		Assert.AreSame(menu.QuitItem, visible[1]);
 		Assert.AreEqual("Quit Demo", menu.QuitItem.Header);
+	}
+
+	[TestMethod]
+	public void Run_WithNoStatus_ShowsTheFailureInALineOfItsOwn()
+	{
+		TrayMenu menu = BuildMenu(status: null, new TrayCommandItem("Go", () => { }, getEnabled: null));
+		menu.Refresh();
+
+		Assert.IsFalse(menu.Items.Any(item => item is TrayStatusItem && item.IsVisible), "nothing has failed yet, so there is nothing to show");
+
+		Assert.IsFalse(menu.Run(() => throw new InvalidOperationException("device busy")));
+
+		TrayMenuItem[] visible = [.. menu.Items.Where(item => item.IsVisible)];
+		Assert.IsInstanceOfType<TrayStatusItem>(visible[0]);
+		Assert.AreEqual("Demo failed: device busy", visible[0].Header);
+		Assert.IsFalse(visible[0].IsEnabled);
+		Assert.IsInstanceOfType<TraySeparatorItem>(visible[1]);
+		Assert.AreEqual("Go", visible[2].Header);
+	}
+
+	[TestMethod]
+	public void Run_WithNoStatus_HidesTheFailureAgainAfterASuccess()
+	{
+		TrayMenu menu = BuildMenu(status: null);
+		menu.SeedError("no inhibitor available");
+		menu.Refresh();
+
+		Assert.AreEqual("Demo failed: no inhibitor available", menu.Items.Single(item => item is TrayStatusItem && item.IsVisible).Header);
+
+		Assert.IsTrue(menu.Run(() => { }));
+
+		Assert.AreEqual(2, menu.Items.Count(item => item.IsVisible));
+		Assert.IsFalse(menu.Items.Any(item => item is TrayStatusItem && item.IsVisible));
+	}
+
+	[TestMethod]
+	public void Refresh_WithNoStatus_ShowsAFailedGetter()
+	{
+		TrayMenu menu = BuildMenu(status: null, Toggle("Keep awake", () => throw new InvalidOperationException("no inhibitor available"), _ => { }));
+		menu.Refresh();
+
+		Assert.AreEqual("Demo failed: no inhibitor available", menu.Items.Single(item => item is TrayStatusItem && item.IsVisible).Header);
+		Assert.IsTrue(menu.Items.OfType<TraySeparatorItem>().All(separator => separator.IsVisible));
 	}
 
 	[TestMethod]
