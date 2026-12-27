@@ -44,9 +44,18 @@ public sealed class TrayMenu
 
 		if (status is not null)
 		{
-			StatusItem = new TrayStatusItem(() => LastError is null ? status() : $"{displayName} failed: {LastError}");
+			StatusItem = new TrayStatusItem(() => ErrorText ?? status());
 			all.Add(StatusItem);
 			all.Add(new TraySeparatorItem());
+		}
+		else
+		{
+			// A tool with nothing to say about itself still has failures to report, and a tray user usually has
+			// no terminal to read standard error in. The line is hidden until there is a failure to show.
+			ErrorItem = new TrayStatusItem(() => ErrorText ?? string.Empty, () => LastError is not null);
+			ErrorSeparator = new TraySeparatorItem(() => LastError is not null);
+			all.Add(ErrorItem);
+			all.Add(ErrorSeparator);
 		}
 
 		all.AddRange(items);
@@ -75,6 +84,22 @@ public sealed class TrayMenu
 	/// Gets the disabled line at the top of the menu, or <see langword="null"/> when the menu has none.
 	/// </summary>
 	public TrayStatusItem? StatusItem { get; }
+
+	/// <summary>
+	/// Gets the line at the top of a menu with no status line that shows <see cref="LastError"/>, hidden while
+	/// there is no failure, or <see langword="null"/> when the menu has a status line to show it in.
+	/// </summary>
+	internal TrayStatusItem? ErrorItem { get; }
+
+	/// <summary>
+	/// Gets the separator under <see cref="ErrorItem"/>, hidden with it.
+	/// </summary>
+	internal TraySeparatorItem? ErrorSeparator { get; }
+
+	/// <summary>
+	/// Gets the failure as the menu shows it, naming the tool, or <see langword="null"/> when there is none.
+	/// </summary>
+	internal string? ErrorText => LastError is null ? null : $"{displayName} failed: {LastError}";
 
 	/// <summary>
 	/// Gets the quit entry.
@@ -137,8 +162,22 @@ public sealed class TrayMenu
 
 			// The status line was read before the failure was known, and reads LastError first, so this pass
 			// shows the failure without calling the tool's status getter again.
-			StatusItem?.Refresh();
+			RefreshStatusLine();
 		}
+	}
+
+	/// <summary>
+	/// Re-reads the lines that show <see cref="LastError"/>, after a failure the last refresh did not know of.
+	/// </summary>
+	/// <remarks>
+	/// The status line reads <see cref="LastError"/> before the tool's status getter, so this shows a failure
+	/// without asking the tool again.
+	/// </remarks>
+	internal void RefreshStatusLine()
+	{
+		StatusItem?.Refresh();
+		ErrorItem?.Refresh();
+		ErrorSeparator?.Refresh();
 	}
 
 	/// <summary>
@@ -205,7 +244,8 @@ public sealed class TrayMenu
 	/// A refusal by the tool - a device that went away, a permission that was revoked - is not the menu's to
 	/// interpret, and there is nowhere for it to go from a click handler: an exception out of one takes the
 	/// tray icon down with it. It is written to standard error for anyone who started the tool from a
-	/// terminal, and shown in the status line for everyone else.
+	/// terminal, and shown in the status line for everyone else - in a line of its own at the top of the menu
+	/// when the tool has no status line.
 	/// </remarks>
 	public bool Activate(TrayMenuItem item)
 	{

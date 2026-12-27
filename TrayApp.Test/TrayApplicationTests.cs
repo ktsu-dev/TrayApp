@@ -167,6 +167,30 @@ public class TrayApplicationTests
 	}
 
 	[TestMethod]
+	public void Activate_WithNoStatus_ShowsTheFailureInTheNativeMenu()
+	{
+		TrayAppDefinition app = TrayAppBuilder.Create("demo")
+			.DisplayName("Demo")
+			.Toggle("Keep awake", () => false, _ => throw new InvalidOperationException("no inhibitor available"))
+			.Build();
+
+		using TrayApplication host = Host(app, out TrayMenu menu);
+		NativeMenuItem failure = (NativeMenuItem)host.NativeMenu.Items[0];
+		NativeMenuItemSeparator separator = (NativeMenuItemSeparator)host.NativeMenu.Items[1];
+
+		Assert.IsFalse(failure.IsVisible, "the failure line stays hidden until something fails");
+		Assert.IsFalse(separator.IsVisible, "and so does the separator under it");
+
+		host.Activate(menu.Items.First(item => item is TrayToggleItem));
+
+		Assert.IsTrue(failure.IsVisible);
+		Assert.AreEqual("Demo failed: no inhibitor available", failure.Header);
+		Assert.IsFalse(failure.IsEnabled);
+		Assert.IsTrue(separator.IsVisible);
+		Assert.AreEqual(OperatingSystem.IsLinux() ? "Demo" : "Demo failed: no inhibitor available", host.ToolTip);
+	}
+
+	[TestMethod]
 	public void Dispose_BeforeTheTrayStarted_DoesNotStopTheTool()
 	{
 		bool stopped = false;

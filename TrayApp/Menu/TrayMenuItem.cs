@@ -23,6 +23,15 @@ public abstract class TrayMenuItem
 	public bool IsEnabled { get; internal set; } = true;
 
 	/// <summary>
+	/// Gets a value indicating whether this item is shown in the menu.
+	/// </summary>
+	/// <remarks>
+	/// Only the line that carries a failure for a menu with no status line, and the separator under it, are
+	/// ever hidden: they have nothing to say until something fails.
+	/// </remarks>
+	public bool IsVisible { get; internal set; } = true;
+
+	/// <summary>
 	/// Re-reads whatever state this item shows from the tool that owns it.
 	/// </summary>
 	/// <remarks>
